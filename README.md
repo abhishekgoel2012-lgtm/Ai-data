@@ -1,12 +1,24 @@
 # Resume Job Alert Bot 🤖
 
-Automatically searches LinkedIn, Indeed, RemoteOK, Adzuna, and Jobicy every 22 hours, scores each job against your resume using Claude AI (0–100% match), and sends you rich notifications on **Telegram** and **WhatsApp**.
+Automatically searches LinkedIn, Indeed, RemoteOK, Adzuna, and Jobicy every 22 hours, scores each job against your resume using Claude AI (0–100% match), and sends rich notifications to your **Telegram** and **WhatsApp** on iPhone.
 
 ```
 Your Resume  →  AI Matching  →  Telegram / WhatsApp
      ↑               ↑                  ↓
- PDF/DOCX      Claude Haiku       Your Phone 📱
+ PDF/DOCX      Claude Haiku       iPhone 📱
 ```
+
+---
+
+## How it works
+
+| What runs | Where | Cost |
+|---|---|---|
+| Job search + AI scoring | GitHub's servers (Actions) | Free |
+| Notifications | Telegram app on your iPhone | Free |
+| Manual "Search Now" trigger | iOS Shortcut on home screen | Free |
+
+You don't need to keep any app open. The bot runs in the cloud on a schedule and pushes alerts straight to your iPhone.
 
 ---
 
@@ -15,213 +27,209 @@ Your Resume  →  AI Matching  →  Telegram / WhatsApp
 | Feature | Detail |
 |---|---|
 | Multi-source search | JSearch (LinkedIn+Indeed+Glassdoor), Adzuna, RemoteOK, Jobicy |
-| AI match scoring | Claude scores every job 0–100% against your resume |
-| Skill gap analysis | Shows matching skills + what you're missing |
+| AI match scoring | Claude scores every job 0–100% vs your resume |
+| Skill gap analysis | Shows what you have + what you're missing |
 | Telegram buttons | Apply / Save / Skip inline buttons |
-| WhatsApp alerts | Twilio or UltraMsg |
-| Deduplication | Never notifies the same job twice |
+| WhatsApp alerts | Via Twilio or UltraMsg |
+| Deduplication | Never sends the same job twice |
 | Daily digest | 8 AM summary of top matches + trending skills |
-| Application reminders | Nudges you if you saved a job but haven't applied |
-| Stats dashboard | `python main.py --stats` |
+| Application reminders | Follow-up nudge for saved-but-not-applied jobs |
+| Stats | `python main.py --stats` |
 
 ---
 
-## Quick Setup — Choose your method
+## Setup Guide (iPhone)
 
-### Method 1 — GitHub Actions ⭐ Recommended (Zero Setup, Always Running)
+### Step 1 — Install notification apps on your iPhone
 
-The bot runs **free on GitHub's servers** every day and sends alerts to your phone via Telegram/WhatsApp. No laptop or phone needs to stay on.
+Install both from the App Store:
+- **Telegram** — primary notification channel (rich formatting + inline buttons)
+- **WhatsApp** — secondary notification channel
 
-#### Step 1 — Get your API keys
+---
 
-<details>
-<summary><b>Telegram Bot (Required for notifications)</b></summary>
+### Step 2 — Create a Telegram Bot
 
-1. Open Telegram → search **@BotFather** → send `/newbot`
-2. Give it a name (e.g. "My Job Alert Bot") and username
-3. Copy the **bot token** → this is your `TELEGRAM_BOT_TOKEN`
-4. Start your bot (click the link BotFather gives you)
-5. Get your **chat ID**: visit  
-   `https://api.telegram.org/bot<YOUR_TOKEN>/getUpdates`  
-   and look for `"chat":{"id":XXXXXXXX}` → this is your `TELEGRAM_CHAT_ID`
-</details>
+This is the most important step — your bot will message you with every job alert.
 
-<details>
-<summary><b>WhatsApp via Twilio (Recommended)</b></summary>
+1. Open Telegram on your iPhone
+2. Search for **@BotFather** and start a chat
+3. Send `/newbot`
+4. Enter a name: `My Job Alert Bot`
+5. Enter a username: `myjobsXXXXXbot` (must end in `bot`, must be unique)
+6. BotFather sends you a token — copy it. This is your **`TELEGRAM_BOT_TOKEN`**
 
-1. Sign up at [twilio.com](https://www.twilio.com) (free trial)
+Now get your **Chat ID**:
+
+1. Search for your new bot in Telegram and tap **Start**
+2. Open this URL in your iPhone browser (replace `<TOKEN>` with your token):
+   ```
+   https://api.telegram.org/bot<TOKEN>/getUpdates
+   ```
+3. You'll see JSON. Look for `"chat":{"id":123456789}` — that number is your **`TELEGRAM_CHAT_ID`**
+
+---
+
+### Step 3 — Set up WhatsApp notifications
+
+**Option A — Twilio (Recommended)**
+
+1. Sign up at [twilio.com](https://www.twilio.com) — free trial gives you $15 credit
 2. Go to **Messaging → Try it out → Send a WhatsApp message**
-3. Follow the sandbox setup — send the join code from your phone
-4. Copy from Twilio Console:
-   - Account SID → `TWILIO_ACCOUNT_SID`
-   - Auth Token → `TWILIO_AUTH_TOKEN`
-5. Set `TWILIO_WHATSAPP_TO=whatsapp:+91XXXXXXXXXX` (your number)
-</details>
+3. On your iPhone, open WhatsApp and send the shown join message to the Twilio sandbox number
+4. From [console.twilio.com](https://console.twilio.com) copy:
+   - **Account SID** → `TWILIO_ACCOUNT_SID`
+   - **Auth Token** → `TWILIO_AUTH_TOKEN`
+5. Your number: `TWILIO_WHATSAPP_TO=whatsapp:+91XXXXXXXXXX`
 
-<details>
-<summary><b>WhatsApp via UltraMsg (Alternative — easier free tier)</b></summary>
+**Option B — UltraMsg (Easier free tier)**
 
 1. Sign up at [ultramsg.com](https://ultramsg.com)
-2. Create an instance → scan QR code with your WhatsApp
-3. Copy Instance ID → `ULTRAMSG_INSTANCE_ID`
-4. Copy Token → `ULTRAMSG_TOKEN`
+2. Create instance → scan the QR code with your iPhone WhatsApp
+3. Copy **Instance ID** → `ULTRAMSG_INSTANCE_ID`
+4. Copy **Token** → `ULTRAMSG_TOKEN`
 5. Set `ULTRAMSG_TO_PHONE=+91XXXXXXXXXX` and `WHATSAPP_PROVIDER=ultramsg`
-</details>
 
-<details>
-<summary><b>Job Search APIs (at least one)</b></summary>
+---
 
-**JSearch via RapidAPI (best coverage — LinkedIn + Indeed + Glassdoor):**
-1. Go to [rapidapi.com](https://rapidapi.com) → create account
-2. Search "JSearch" → click **Subscribe to Test** (free tier: 200 req/month)
-3. Copy the `X-RapidAPI-Key` header value → `JSEARCH_RAPIDAPI_KEY`
+### Step 4 — Get job search API keys
 
-**Adzuna (good India coverage, completely free):**
+**JSearch via RapidAPI** (searches LinkedIn + Indeed + Glassdoor — best coverage)
+1. Go to [rapidapi.com](https://rapidapi.com) and create a free account
+2. Search **"JSearch"** → click **Subscribe to Test** → select **Basic (Free)** plan
+3. Go to the **Endpoints** tab → copy the `X-RapidAPI-Key` value
+4. This is your `JSEARCH_RAPIDAPI_KEY`
+
+**Adzuna** (good for India, completely free)
 1. Register at [developer.adzuna.com](https://developer.adzuna.com)
-2. Create an application → copy App ID + App Key
-3. Set `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `ADZUNA_COUNTRY=in`
+2. Create an application → copy **App ID** and **App Key**
+3. These are `ADZUNA_APP_ID` and `ADZUNA_APP_KEY`
 
-> **RemoteOK** and **Jobicy** work without any API key automatically!
-</details>
+> RemoteOK and Jobicy work with no API key — jobs from those start flowing immediately.
 
-<details>
-<summary><b>Anthropic Claude API (for AI match scoring)</b></summary>
-
+**Anthropic (for AI match scoring)**
 1. Go to [console.anthropic.com](https://console.anthropic.com)
-2. Create an API key → `ANTHROPIC_API_KEY`
+2. API Keys → Create Key → copy it
+3. This is your `ANTHROPIC_API_KEY`
 
-> Without this key the bot still works but gives all jobs a 50% score.
-</details>
+---
 
-#### Step 2 — Add secrets to GitHub
+### Step 5 — Add secrets to GitHub
 
-1. Go to your repo on GitHub
-2. Click **Settings → Secrets and variables → Actions → New repository secret**
-3. Add each of these secrets:
+1. Open [github.com](https://github.com) on your iPhone (or computer)
+2. Go to your repo → **Settings** → **Secrets and variables** → **Actions**
+3. Tap **New repository secret** and add each row below:
 
-| Secret Name | Value |
-|---|---|
-| `ANTHROPIC_API_KEY` | Your Anthropic key |
-| `TELEGRAM_BOT_TOKEN` | Your Telegram bot token |
-| `TELEGRAM_CHAT_ID` | Your Telegram chat ID |
-| `TWILIO_ACCOUNT_SID` | (if using Twilio) |
-| `TWILIO_AUTH_TOKEN` | (if using Twilio) |
-| `TWILIO_WHATSAPP_TO` | `whatsapp:+91XXXXXXXXXX` |
-| `ULTRAMSG_INSTANCE_ID` | (if using UltraMsg) |
-| `ULTRAMSG_TOKEN` | (if using UltraMsg) |
-| `ULTRAMSG_TO_PHONE` | `+91XXXXXXXXXX` |
-| `JSEARCH_RAPIDAPI_KEY` | Your RapidAPI key |
-| `ADZUNA_APP_ID` | Your Adzuna App ID |
-| `ADZUNA_APP_KEY` | Your Adzuna App Key |
-| `SEARCH_KEYWORDS` | `Python Developer,Backend Engineer,Full Stack` |
-| `SEARCH_LOCATIONS` | `Bangalore,Mumbai,remote` |
-| `MIN_MATCH_SCORE` | `60` |
-| `WHATSAPP_PROVIDER` | `twilio` or `ultramsg` |
-| `RESUME_B64` | Your resume as base64 (see below) |
+| Secret Name | Where to get it | Example value |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | console.anthropic.com | `sk-ant-...` |
+| `TELEGRAM_BOT_TOKEN` | @BotFather | `7123456789:AAF...` |
+| `TELEGRAM_CHAT_ID` | getUpdates URL | `123456789` |
+| `TWILIO_ACCOUNT_SID` | console.twilio.com | `ACxxxxxx` |
+| `TWILIO_AUTH_TOKEN` | console.twilio.com | `xxxxxxxx` |
+| `TWILIO_WHATSAPP_TO` | Your number | `whatsapp:+91XXXXXXXXXX` |
+| `ULTRAMSG_INSTANCE_ID` | ultramsg.com dashboard | `instance12345` |
+| `ULTRAMSG_TOKEN` | ultramsg.com dashboard | `abcdef123` |
+| `ULTRAMSG_TO_PHONE` | Your number | `+91XXXXXXXXXX` |
+| `JSEARCH_RAPIDAPI_KEY` | rapidapi.com | `abc123...` |
+| `ADZUNA_APP_ID` | developer.adzuna.com | `12345678` |
+| `ADZUNA_APP_KEY` | developer.adzuna.com | `abcdefgh` |
+| `SEARCH_KEYWORDS` | Your target roles | `Python Developer,Backend Engineer` |
+| `SEARCH_LOCATIONS` | Your preferred cities | `Bangalore,Mumbai,remote` |
+| `MIN_MATCH_SCORE` | Minimum % to notify | `60` |
+| `WHATSAPP_PROVIDER` | Which WA provider | `twilio` or `ultramsg` |
+| `ENABLE_TELEGRAM` | Enable Telegram | `true` |
+| `ENABLE_WHATSAPP` | Enable WhatsApp | `true` |
+| `RESUME_B64` | Your resume (see Step 6) | `JVBERi0xLjQ...` |
 
-#### Step 3 — Upload your resume as a secret
+---
 
-Convert your resume PDF to base64 and paste it as the `RESUME_B64` secret:
+### Step 6 — Upload your resume
 
-**On Mac / Linux / Termux:**
+Your resume needs to be converted to base64 text and stored as a GitHub Secret so GitHub Actions can use it.
+
+**On your computer:**
+
+Mac / Linux:
 ```bash
-base64 -w 0 MyResume.pdf
-# Copy the long string output
+base64 -i MyResume.pdf | tr -d '\n'
 ```
 
-**On Windows (PowerShell):**
+Windows (PowerShell):
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("MyResume.pdf")) | clip
-# Already copied to clipboard
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\Users\You\MyResume.pdf"))
 ```
 
-#### Step 4 — Enable and run
+Copy the output (it's a long string starting with `JVBERi`) and add it as the `RESUME_B64` secret.
 
-1. Go to the **Actions** tab in your GitHub repo
-2. Click **Resume Job Alerts** → **Enable workflow**
-3. Click **Run workflow** → **Run workflow** to test immediately
-4. Check the run logs — you should receive a Telegram/WhatsApp message!
-
-The workflow then runs automatically at **8:00 AM** and **6:00 PM** IST every day.
+**If you only have your resume on iPhone:**
+1. Email the PDF to yourself
+2. Open it on your computer to run the above command
 
 ---
 
-### Method 2 — Android Phone via Termux
+### Step 7 — Enable and test the workflow
 
-Run the bot directly on your Android phone.
+1. Go to your repo on GitHub → **Actions** tab
+2. Click **Resume Job Alerts** in the left sidebar
+3. If you see "This workflow is disabled", click **Enable workflow**
+4. Click **Run workflow** → **Run workflow** (green button)
+5. Watch the run — it takes about 2 minutes
+6. You should receive a Telegram message and a WhatsApp message!
 
-#### Step 1 — Install apps (one time)
-1. Install **Termux** from [F-Droid](https://f-droid.org/en/packages/com.termux/) (not Play Store — the Play Store version is outdated)
-2. Install **Termux:API** from F-Droid too
-3. Open Termux and allow storage permission:
-   ```
-   termux-setup-storage
-   ```
-
-#### Step 2 — Run the one-line setup
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/abhishekgoel2012-lgtm/Ai-data/claude/resume-job-alerts-s21zja/termux_setup.sh | bash
-```
-
-This clones the repo, installs dependencies, sets up a cron job (runs every 22 hours), and does a test run.
-
-#### Step 3 — Configure your keys
-
-```bash
-nano ~/job-alerts/.env
-```
-
-Fill in your API keys. Save with **Ctrl+O → Enter → Ctrl+X**.
-
-#### Step 4 — Copy your resume
-
-```bash
-cp /sdcard/Download/MyResume.pdf ~/job-alerts/resume/resume.pdf
-```
-
-#### Step 5 — Test
-
-```bash
-cd ~/job-alerts
-python main.py --run-once
-```
-
-> **Important**: To keep the bot running in background on Android:
-> - Settings → Apps → Termux → Battery → **Unrestricted**
-> - Or install **Termux:Boot** from F-Droid to auto-start crond on phone reboot
+The workflow then runs automatically at:
+- **8:00 AM IST** every day (morning alerts)
+- **6:00 PM IST** every day (evening alerts, catches jobs posted during the day)
 
 ---
 
-### Method 3 — Local Computer / Always-on Server
+### Step 8 — Add "Search Jobs Now" to iPhone Home Screen
 
-```bash
-git clone -b claude/resume-job-alerts-s21zja \
-  https://github.com/abhishekgoel2012-lgtm/Ai-data.git
-cd Ai-data
-bash setup.sh
-# Edit .env, place resume at resume/resume.pdf, then:
-python main.py --now   # Run once immediately + start 22h scheduler
-```
+Add a one-tap Shortcut to your iPhone that triggers the bot manually anytime you want.
+
+#### Create a GitHub Personal Access Token (PAT)
+
+1. Go to [github.com/settings/tokens](https://github.com/settings/tokens) → **Generate new token (classic)**
+2. Name: `Job Alert Trigger`
+3. Expiry: 1 year
+4. Scopes: tick **workflow** only
+5. Copy the token (starts with `ghp_...`)
+
+#### Create the iOS Shortcut
+
+1. Open the **Shortcuts** app on your iPhone
+2. Tap **+** (top right) → **Add Action**
+3. Search for **"Get Contents of URL"** → tap it
+4. Configure it as:
+
+   - **URL:** `https://api.github.com/repos/abhishekgoel2012-lgtm/Ai-data/actions/workflows/job_alerts.yml/dispatches`
+   - **Method:** POST
+   - **Headers:**
+     - `Authorization` → `token ghp_YOUR_PAT_HERE`
+     - `Accept` → `application/vnd.github.v3+json`
+   - **Request Body:** JSON
+     - `ref` → `claude/resume-job-alerts-s21zja`
+
+5. Add another action: **Show Notification**
+   - Title: `Job Alert Bot`
+   - Body: `Search started! Check Telegram in ~2 minutes.`
+
+6. Tap the Shortcut name at the top → rename to **"Search Jobs Now"**
+7. Tap **Done**
+
+#### Add to Home Screen
+
+1. In the Shortcuts app, long-press your shortcut → **Share**
+2. Tap **Add to Home Screen**
+3. Give it an icon and name → **Add**
+
+Now you have a button on your iPhone home screen. Tap it anytime to instantly trigger a job search.
 
 ---
 
-## Commands
+## What notifications look like on iPhone
 
-```bash
-python main.py                  # Start scheduler (runs every 22 hours)
-python main.py --now            # Run once immediately, then start scheduler
-python main.py --run-once       # Single run and exit
-python main.py --digest         # Send daily digest now
-python main.py --stats          # Show all-time stats
-python main.py --setup          # Interactive setup guide in terminal
-python main.py --refresh-resume # Re-parse resume after updating the file
-```
-
----
-
-## What a Telegram notification looks like
-
+**Telegram:**
 ```
 🔥 Job 1/8 — 87% Match
 
@@ -230,10 +238,9 @@ python main.py --refresh-resume # Re-parse resume after updating the file
 📍 Bangalore  🌐 Remote
 📅 Posted: 18 Jun 2026
 💰 ₹18,00,000–₹28,00,000 Annual
-🔗 Source: JSearch
 
-Why you fit: Strong Python background with Django/FastAPI matches
-the core stack. 8+ years experience exceeds the 5-year requirement.
+Why you fit: Strong Python + FastAPI background matches the core
+stack. Experience exceeds the 5-year requirement.
 ✔ Matching: Python, FastAPI, PostgreSQL, Docker, AWS
 📚 Gap skills: Kafka, Kubernetes
 
@@ -242,49 +249,41 @@ the core stack. 8+ years experience exceeds the 5-year requirement.
 [ ✅ Apply Now ]  [ 💾 Save ]  [ ❌ Skip ]
 ```
 
----
-
-## Customising search
-
-Edit in `.env` or GitHub Secrets:
-
-```env
-SEARCH_KEYWORDS=Python Developer,Backend Engineer,Data Engineer
-SEARCH_LOCATIONS=Bangalore,Hyderabad,Pune,remote
-MIN_MATCH_SCORE=65          # Only notify if 65%+ match
-MAX_NOTIFY_JOBS=10          # Max alerts per run
-JOBS_POSTED_WITHIN_DAYS=2   # Only jobs posted in last 2 days
-DAILY_DIGEST_TIME=09:00     # IST time for digest (leave empty to disable)
-```
+Tap **Apply Now** to open the job page directly. Tap **Save** and the bot will remind you again if you haven't applied yet.
 
 ---
 
-## File Structure
+## Customising your search
 
+Change these in your GitHub Secrets anytime:
+
+| Secret | What it does | Example |
+|---|---|---|
+| `SEARCH_KEYWORDS` | Job titles to search | `Python Developer,ML Engineer,Data Engineer` |
+| `SEARCH_LOCATIONS` | Cities + remote | `Bangalore,Hyderabad,Pune,remote` |
+| `MIN_MATCH_SCORE` | Min % to notify you | `65` |
+
+---
+
+## Commands (if running locally)
+
+```bash
+python main.py --run-once       # Single run
+python main.py --digest         # Send daily digest now
+python main.py --stats          # View all-time stats
+python main.py --refresh-resume # Re-parse after updating resume
 ```
-├── main.py                      # CLI entry point
-├── src/
-│   ├── config.py                # Settings from .env
-│   ├── resume_parser.py         # PDF/DOCX/TXT → structured profile (AI)
-│   ├── job_searcher.py          # Multi-source job fetching
-│   ├── job_matcher.py           # AI scoring via Claude Haiku
-│   ├── notifier.py              # Telegram + WhatsApp sender
-│   ├── job_tracker.py           # SQLite deduplication & status
-│   └── scheduler.py             # APScheduler 22h interval + digest
-├── .github/workflows/
-│   └── job_alerts.yml           # GitHub Actions (runs free in cloud)
-├── resume/                      # Place your resume here
-├── data/                        # SQLite DB — gitignored
-├── logs/                        # Log files — gitignored
-├── .env.example                 # Config template
-├── termux_setup.sh              # Android one-liner
-└── setup.sh                     # Local computer setup
-```
+
+---
+
+## Android users
+
+See `termux_setup.sh` — run it inside Termux for a native Android setup.
 
 ---
 
 ## Privacy
 
-- Your resume and API keys live in `.env` (gitignored) or GitHub Secrets
-- The job database (`data/jobs.db`) is gitignored — never committed
-- No data is sent anywhere except the job search APIs and your own notification channels (Telegram/WhatsApp)
+- Resume and API keys are in GitHub Secrets (encrypted, never logged)
+- Job database is gitignored — never committed to the repo
+- No data goes anywhere except the job search APIs and your own Telegram/WhatsApp
