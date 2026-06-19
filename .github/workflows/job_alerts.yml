@@ -1,0 +1,116 @@
+name: Resume Job Alerts
+
+on:
+  # Run every day at 8:00 AM IST (2:30 AM UTC) and 6:00 PM IST (12:30 PM UTC)
+  schedule:
+    - cron: '30 2 * * *'   # 8:00 AM IST
+    - cron: '30 12 * * *'  # 6:00 PM IST
+
+  # Allow manual trigger from GitHub Actions UI
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Run mode'
+        required: false
+        default: 'run-once'
+        type: choice
+        options:
+          - run-once
+          - digest
+          - stats
+
+jobs:
+  job-alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # Restore resume from GitHub Secret (base64-encoded PDF)
+      - name: Restore resume file
+        if: ${{ env.RESUME_B64 != '' }}
+        env:
+          RESUME_B64: ${{ secrets.RESUME_B64 }}
+        run: |
+          mkdir -p resume
+          echo "$RESUME_B64" | base64 -d > resume/resume.pdf
+          echo "✔ Resume restored."
+
+      # Restore cached DB so we don't re-notify seen jobs across runs
+      - name: Restore job database cache
+        uses: actions/cache@v4
+        with:
+          path: data/
+          key: job-db-${{ github.run_number }}
+          restore-keys: |
+            job-db-
+
+      - name: Create .env from secrets
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_WHATSAPP_FROM: ${{ secrets.TWILIO_WHATSAPP_FROM }}
+          TWILIO_WHATSAPP_TO: ${{ secrets.TWILIO_WHATSAPP_TO }}
+          ULTRAMSG_INSTANCE_ID: ${{ secrets.ULTRAMSG_INSTANCE_ID }}
+          ULTRAMSG_TOKEN: ${{ secrets.ULTRAMSG_TOKEN }}
+          ULTRAMSG_TO_PHONE: ${{ secrets.ULTRAMSG_TO_PHONE }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          JSEARCH_RAPIDAPI_KEY: ${{ secrets.JSEARCH_RAPIDAPI_KEY }}
+          SEARCH_KEYWORDS: ${{ secrets.SEARCH_KEYWORDS }}
+          SEARCH_LOCATIONS: ${{ secrets.SEARCH_LOCATIONS }}
+          MIN_MATCH_SCORE: ${{ secrets.MIN_MATCH_SCORE }}
+          WHATSAPP_PROVIDER: ${{ secrets.WHATSAPP_PROVIDER }}
+          ENABLE_TELEGRAM: ${{ secrets.ENABLE_TELEGRAM }}
+          ENABLE_WHATSAPP: ${{ secrets.ENABLE_WHATSAPP }}
+        run: |
+          cat > .env << ENVEOF
+          ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+          TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+          TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+          TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+          TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+          TWILIO_WHATSAPP_FROM=${TWILIO_WHATSAPP_FROM:-whatsapp:+14155238886}
+          TWILIO_WHATSAPP_TO=${TWILIO_WHATSAPP_TO}
+          ULTRAMSG_INSTANCE_ID=${ULTRAMSG_INSTANCE_ID}
+          ULTRAMSG_TOKEN=${ULTRAMSG_TOKEN}
+          ULTRAMSG_TO_PHONE=${ULTRAMSG_TO_PHONE}
+          ADZUNA_APP_ID=${ADZUNA_APP_ID}
+          ADZUNA_APP_KEY=${ADZUNA_APP_KEY}
+          JSEARCH_RAPIDAPI_KEY=${JSEARCH_RAPIDAPI_KEY}
+          SEARCH_KEYWORDS=${SEARCH_KEYWORDS:-Software Engineer,Python Developer}
+          SEARCH_LOCATIONS=${SEARCH_LOCATIONS:-Bangalore,remote}
+          MIN_MATCH_SCORE=${MIN_MATCH_SCORE:-60}
+          ENABLE_TELEGRAM=${ENABLE_TELEGRAM:-true}
+          ENABLE_WHATSAPP=${ENABLE_WHATSAPP:-true}
+          WHATSAPP_PROVIDER=${WHATSAPP_PROVIDER:-twilio}
+          ENVEOF
+          echo "✔ .env created."
+
+      - name: Run job alerts
+        run: |
+          MODE="${{ github.event.inputs.mode || 'run-once' }}"
+          echo "Running in mode: $MODE"
+          python main.py --$MODE
+
+      - name: Upload logs as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: job-alert-logs-${{ github.run_number }}
+          path: logs/
+          retention-days: 7
